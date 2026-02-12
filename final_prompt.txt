@@ -1,0 +1,14 @@
+Some valid MySQL CREATE TABLE statements fail to parse when they include UNIQUE KEY constraints with index type specifications.
+
+When you try to parse something like `CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)` through sqlglot with the MySQL dialect, it throws a ParseError saying "Expecting )". The weird thing is that regular INDEX with USING BTREE works fine - it's only the UNIQUE KEY/INDEX that has this problem.
+
+Your goal is to fix the MySQL parser so these queries parse correctly without breaking existing functionality.
+
+There's a test script that shows the issue. You can reproduce with:
+
+```bash
+python test_unique_constraint.py
+```
+
+Make sure all tests pass after your fix.
+Also include a README.md describing what you changed and why, and make sure you run the tests locally and confirm everything passes before submitting.
