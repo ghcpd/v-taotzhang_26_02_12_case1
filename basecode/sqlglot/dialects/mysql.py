@@ -417,6 +417,49 @@ class MySQL(Dialect):
                 options=options,
             )
 
+        def _parse_unique(self) -> exp.UniqueColumnConstraint:
+            # Parse `UNIQUE KEY [name] (cols) [USING <type>] [index options]`
+            # Accept an index type (USING BTREE/HASH) and index options (COMMENT, VISIBLE, etc.)
+            self._match_text_seq("KEY")
+
+            this = self._parse_schema(self._parse_id_var(any_token=False))
+
+            # Optional index type after the column list
+            type_ = self._match(TokenType.USING) and self._advance_any() and self._prev.text
+
+            options: t.List[exp.IndexConstraintOption] = []
+            while True:
+                if self._match_text_seq("KEY_BLOCK_SIZE"):
+                    self._match(TokenType.EQ)
+                    opt = exp.IndexConstraintOption(key_block_size=self._parse_number())
+                elif self._match(TokenType.USING):
+                    opt = exp.IndexConstraintOption(using=self._advance_any() and self._prev.text)
+                elif self._match_text_seq("WITH", "PARSER"):
+                    opt = exp.IndexConstraintOption(parser=self._parse_var(any_token=True))
+                elif self._match(TokenType.COMMENT):
+                    opt = exp.IndexConstraintOption(comment=self._parse_string())
+                elif self._match_text_seq("VISIBLE"):
+                    opt = exp.IndexConstraintOption(visible=True)
+                elif self._match_text_seq("INVISIBLE"):
+                    opt = exp.IndexConstraintOption(visible=False)
+                elif self._match_text_seq("ENGINE_ATTRIBUTE"):
+                    self._match(TokenType.EQ)
+                    opt = exp.IndexConstraintOption(engine_attr=self._parse_string())
+                elif self._match_text_seq("SECONDARY_ENGINE_ATTRIBUTE"):
+                    self._match(TokenType.EQ)
+                    opt = exp.IndexConstraintOption(secondary_engine_attr=self._parse_string())
+                else:
+                    opt = None
+
+                if not opt:
+                    break
+
+                options.append(opt)
+
+            return self.expression(
+                exp.UniqueColumnConstraint, this=this, type=type_, options=options
+            )
+
         def _parse_show_mysql(
             self,
             this: str,

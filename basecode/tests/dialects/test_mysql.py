@@ -24,6 +24,11 @@ class TestMySQL(Validator):
         self.validate_identity("UPDATE items SET items.price = 0 WHERE items.id >= 5 LIMIT 10")
         self.validate_identity("DELETE FROM t WHERE a <= 10 LIMIT 10")
         self.validate_identity("CREATE TABLE foo (a BIGINT, INDEX USING BTREE (b))")
+        # UNIQUE KEY with USING (regression tests)
+        self.validate_identity("CREATE TABLE foo (a BIGINT, UNIQUE (a) USING BTREE)")
+        self.validate_identity("CREATE TABLE bar (id INT, UNIQUE (id) USING HASH)")
+        self.validate_identity("CREATE TABLE baz (col VARCHAR(50), UNIQUE idx_col (col) USING BTREE)")
+        self.validate_identity("CREATE TABLE multi (a INT, b INT, UNIQUE (a, b) USING BTREE)")
         self.validate_identity("CREATE TABLE foo (a BIGINT, FULLTEXT INDEX (b))")
         self.validate_identity("CREATE TABLE foo (a BIGINT, SPATIAL INDEX (b))")
         self.validate_identity(
