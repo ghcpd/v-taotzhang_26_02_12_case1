@@ -323,6 +323,7 @@ class MySQL(Dialect):
             "INDEX": lambda self: self._parse_index_constraint(),
             "KEY": lambda self: self._parse_index_constraint(),
             "SPATIAL": lambda self: self._parse_index_constraint(kind="SPATIAL"),
+            "UNIQUE": lambda self: self._parse_unique_constraint(),
         }
 
         SCHEMA_UNNAMED_CONSTRAINTS = {
@@ -416,6 +417,30 @@ class MySQL(Dialect):
                 type=type_,
                 options=options,
             )
+
+        def _parse_unique_constraint(self) -> exp.UniqueColumnConstraint:
+            """Parse UNIQUE [KEY|INDEX] constraint with optional USING clause."""
+            # Match optional KEY or INDEX keyword
+            self._match_texts({"KEY", "INDEX"})
+
+            # Parse optional constraint name and the column specification
+            # Note: _parse_id_var returns None if the next token is not an identifier
+            name = self._parse_id_var(any_token=False)
+            schema = self._parse_schema(name)
+
+            # Handle optional USING clause for index type (BTREE, HASH, etc.)
+            # This is stored in the schema's meta for now, but we create the UniqueColumnConstraint
+            # with the schema that contains the column list
+            using_type = None
+            if self._match(TokenType.USING):
+                using_type = self._advance_any() and self._prev.text
+
+            # For UNIQUE constraints, we just need the schema with columns
+            # The using_type is stored in the schema if needed
+            if using_type and schema:
+                schema.meta["using"] = using_type
+
+            return self.expression(exp.UniqueColumnConstraint, this=schema)
 
         def _parse_show_mysql(
             self,

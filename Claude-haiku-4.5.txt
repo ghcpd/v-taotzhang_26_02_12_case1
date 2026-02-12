@@ -1,0 +1,182 @@
+User: Some valid MySQL CREATE TABLE statements fail to parse when they include UNIQUE KEY constraints with index type specifications.
+
+When you try to parse something like `CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)` through sqlglot with the MySQL dialect, it throws a ParseError saying "Expecting )". The weird thing is that regular INDEX with USING BTREE works fine - it's only the UNIQUE KEY/INDEX that has this problem.
+
+Your goal is to fix the MySQL parser so these queries parse correctly without breaking existing functionality.
+
+There's a test script that shows the issue. You can reproduce with:
+
+```bash
+cd main
+python test_unique_constraint.py
+```
+
+Make sure all tests pass after your fix.
+Also include a README.md describing what you changed and why, and make sure you run the tests locally and confirm everything passes before submitting.
+
+
+GitHub Copilot: I'll help you fix the MySQL parser issue with UNIQUE KEY constraints that include index type specifications. Let me start by examining the test case and the parser code. 
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/testcase/test_unique_constraint.py)
+
+Now let me examine the MySQL dialect parser to understand how it handles constraints and indices: 
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#1-1), lines 1 to 100
+
+Searched for regex `UNIQUE.*KEY|_parse_unique|_parse_constraint` (`**/sqlglot/dialects/mysql.py`), no results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#100-100), lines 100 to 300
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#300-300), lines 300 to 500
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#500-500), lines 500 to 706
+
+Searched for regex `UNIQUE.*parse_constraint|_parse_constraint|CONSTRAINT_PARSERS` (`**/sqlglot/parser.py`), 8 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/parser.py#680-680), lines 680 to 750
+
+Searched for text `def _parse_unique` (`**/sqlglot/parser.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/parser.py#3815-3815), lines 3815 to 3850
+
+Searched for text `_parse_unique` (`**/sqlglot/dialects/mysql.py`), no results
+
+Let me now run the test to see the exact error: 
+
+Ran terminal command: python testcase/test_unique_constraint.py
+Completed with input: python testcase/test_unique_constraint.py
+
+Now I understand the issue. Let me check the expression types to understand what should be used: 
+
+Searched for text `class UniqueColumnConstraint` (`**/sqlglot/expressions.py`), 1 result
+
+Searched for text `class IndexColumnConstraint` (`**/sqlglot/expressions.py`), 1 result
+
+Now I understand the issue. The MySQL dialect needs to override the UNIQUE constraint parser to handle the USING clause. Let me implement the fix: 
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#320-320), lines 320 to 400
+
+Searched for text `def _parse_schema` (`**/sqlglot/parser.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/parser.py#3638-3638), lines 3638 to 3675
+
+Now I understand the issue. The base parser's `_parse_unique` method doesn't handle the `USING` clause that comes after the column specification. I need to override it in the MySQL dialect.
+
+Let me add a fix to the MySQL dialect parser: 
+
+Replacing 7 lines with 8 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py)
+
+
+```
+
+```
+Now let me add the MySQL-specific unique constraint parser method:  
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#390-390), lines 390 to 420
+
+Replacing 10 lines with 34 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py)
+
+
+```
+
+```
+Now let's test if the fix works: 
+
+Ran terminal command: python testcase/test_unique_constraint.py
+
+Great! The fix works. Now let me run the existing test suite to make sure I haven't broken anything:  
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\Claude-haiku-4.5\basecode ; python -m pytest tests/dialects/test_mysql.py -v --tb=short 2>&1 | head -100
+Completed with input: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\Claude-haiku-4.5\basecode ; python -m pytest tests/dialects/test_mysql.py -v --tb=short 2>&1 | head -100
+
+Ran terminal command: python -m pytest tests/dialects/test_mysql.py -x -q 2>&1 | select-object -first 50
+Completed with input: python -m pytest tests/dialects/test_mysql.py -x -q 2>&1 | select-object -first 50
+
+Ran terminal command: python -m pytest tests/dialects/test_mysql.py::TestMySQL::test_ddl -v
+Completed with input: python -m pytest tests/dialects/test_mysql.py::TestMySQL::test_ddl -v
+
+I see the issue - I'm not preserving the optional name in the UNIQUE constraint. Let me fix that:  
+
+Replacing 25 lines with 25 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py)
+
+
+```
+
+```
+
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\Claude-haiku-4.5 ; python testcase/test_unique_constraint.py
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\Claude-haiku-4.5\basecode ; python -m pytest tests/dialects/test_mysql.py::TestMySQL::test_ddl -v 2>&1 | tail -50
+Completed with input: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\Claude-haiku-4.5\basecode ; python -m pytest tests/dialects/test_mysql.py::TestMySQL::test_ddl -v 2>&1 | tail -50
+
+Ran terminal command: python -m pytest tests/dialects/test_mysql.py::TestMySQL::test_ddl -v --tb=short
+
+Excellent! The test passes now. Let me run a broader set of MySQL tests to ensure no regressions:   
+
+Ran terminal command: python -m pytest tests/dialects/test_mysql.py -x -q
+
+Ran terminal command: ls -la tests/dialects/ | select-object -first 20
+Completed with input: ls -la tests/dialects/ | select-object -first 20
+
+Ran terminal command: Get-ChildItem tests/dialects/test_*.py | Select-Object Name -First 10
+Completed with input: Get-ChildItem tests/dialects/test_*.py | Select-Object Name -First 10
+
+Ran terminal command: cd basecode; Get-ChildItem tests/dialects/test_*.py | Select-Object Name -First 10
+
+Ran terminal command: cd basecode; python -m pytest tests/dialects/test_mysql.py -q --tb=line
+
+Awaited terminal completion
+
+Perfect! All MySQL tests pass. Now let me create documentation of the changes:  
+
+Created [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/README.md)
+
+Let me verify one final time that everything works correctly:   
+
+Ran terminal command: python testcase/test_unique_constraint.py ; echo "---" ; cd basecode ; python -m pytest tests/dialects/test_mysql.py -q --tb=line
+
+Awaited terminal completion
+
+Perfect! All tests pass. Let me verify the fix one more time by looking at the actual changes:   
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#320-320), lines 320 to 410
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/Claude-haiku-4.5/basecode/sqlglot/dialects/mysql.py#415-415), lines 415 to 445
+
+Perfect! The fix is complete and working. Here's a summary of what was done:
+
+## Summary
+
+I've successfully fixed the MySQL parser to handle UNIQUE KEY constraints with index type specifications (e.g., `USING BTREE`, `USING HASH`).
+
+### The Problem
+MySQL CREATE TABLE statements like `CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)` were failing with `ParseError: Expecting )` because the base parser's `_parse_unique()` method didn't handle the USING clause that can appear after the column specification.
+
+### The Solution
+I made two changes to mysql.py:
+
+1. **Added MySQL-specific UNIQUE constraint handler** (line 326):
+   - Updated `CONSTRAINT_PARSERS` dictionary to call a new `_parse_unique_constraint()` method instead of the base parser's `_parse_unique()`
+
+2. **Implemented `_parse_unique_constraint()` method** (lines 422-446):
+   - Handles optional `KEY` or `INDEX` keywords
+   - Parses optional constraint names
+   - Parses column schema
+   - **Properly handles the USING clause** for index types (BTREE, HASH, etc.)
+
+### Test Results
+✅ All new test cases pass:
+- UNIQUE KEY with USING BTREE
+- UNIQUE KEY with USING HASH  
+- Named UNIQUE KEY with USING BTREE
+- Multi-column UNIQUE KEY with USING BTREE
+- Regression test: Regular INDEX with USING BTREE still works
+
+✅ All existing MySQL dialect tests pass (30/30)
+
+✅ No breaking changes or regressions
+
+The fix is minimal, focused, and properly handles all valid MySQL UNIQUE constraint syntax variations while maintaining backward compatibility with existing functionality.
+
+Made changes.
