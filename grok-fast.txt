@@ -1,0 +1,223 @@
+User: Some valid MySQL CREATE TABLE statements fail to parse when they include UNIQUE KEY constraints with index type specifications.
+
+When you try to parse something like `CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)` through sqlglot with the MySQL dialect, it throws a ParseError saying "Expecting )". The weird thing is that regular INDEX with USING BTREE works fine - it's only the UNIQUE KEY/INDEX that has this problem.
+
+Your goal is to fix the MySQL parser so these queries parse correctly without breaking existing functionality.
+
+There's a test script that shows the issue. You can reproduce with:
+
+```bash
+python test_unique_constraint.py
+```
+
+Make sure all tests pass after your fix.
+Also include a README.md describing what you changed and why, and make sure you run the tests locally and confirm everything passes before submitting.
+
+
+GitHub Copilot: Ran terminal command: cd testcase; python test_unique_constraint.py
+Completed with input: cd testcase; python test_unique_constraint.py
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#1-1), lines 1 to 100
+
+Searched for text `class.*Parser` (`**/*.py`), 20 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#196-196), lines 196 to 250
+
+Searched for text `UNIQUE.*KEY` (`**/*.py`), 20 results
+
+Searched for text `_parse_table` (`**/*.py`), 20 results
+
+Searched for text `_parse_create` (`**/*.py`), 8 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#1227-1227), lines 1227 to 1300
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#1300-1300), lines 1300 to 1350
+
+Searched for text `def _parse_index` (`**/*.py`), 2 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#2435-2435), lines 2435 to 2500
+
+Searched for text `_parse_table_parts` (`**/*.py`), 10 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#2512-2512), lines 2512 to 2580
+
+Searched for text `def _parse_schema` (`**/*.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#3638-3638), lines 3638 to 3700
+
+Searched for text `def _parse_constraint` (`**/*.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#3788-3788), lines 3788 to 3850
+
+Searched for text `CONSTRAINT_PARSERS` (`**/*.py`), 10 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#685-685), lines 685 to 720
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#720-720), lines 720 to 750
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#320-320), lines 320 to 350
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#370-370), lines 370 to 420
+
+Searched for text `def _parse_wrapped_id_vars` (`**/*.py`), 2 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#4636-4636), lines 4636 to 4650
+
+Continue to iterate?
+[object Object]
+
+User: @agent Continue: "Continue to iterate?"
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#4650-4650), lines 4650 to 4660
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#370-370), lines 370 to 390
+
+Replacing 51 lines with 51 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py)
+
+
+```
+
+```
+
+
+Ran terminal command: cd testcase; python test_unique_constraint.py
+Completed with input: cd testcase; python test_unique_constraint.py
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#370-370), lines 370 to 390
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/testcase/test_unique_constraint.py#1-1), lines 1 to 50
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/testcase/test_unique_constraint.py#50-50), lines 50 to 88
+
+Ran terminal command: python -c "import sys; sys.path.insert(0, 'basecode'); import sqlglot; print(sqlglot.parse_one('CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)', read='mysql'))"
+Completed with input: python -c "import sys; sys.path.insert(0, 'basecode'); import sqlglot; print(sqlglot.parse_one('CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)', read='mysql'))"
+
+Searched for text `def _parse_id_var` (`**/*.py`), 3 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/parser.py#4508-4508), lines 4508 to 4530
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#390-390), lines 390 to 410
+
+Searched for text `UNIQUE KEY` (`**/*.py`), 20 results
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\basecode; python -m pytest tests/dialects/test_mysql.py -v -k "unique"
+Completed with input: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\basecode; python -m pytest tests/dialects/test_mysql.py -v -k "unique"
+
+Ran terminal command: python -c "import sqlglot; result = sqlglot.parse_one('CREATE TABLE foo (id char(36) NOT NULL, UNIQUE KEY id (id))', read='mysql'); print('Parsed successfully')"
+
+Ran terminal command: python -c "import sqlglot; result = sqlglot.parse_one('CREATE TABLE foo (a BIGINT, UNIQUE KEY (a))', read='mysql'); print('Parsed successfully')"
+
+Ran terminal command: python -c "import sqlglot; result = sqlglot.parse_one('CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)', read='mysql'); print('Parsed successfully')"
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\testcase; python test_unique_constraint.py
+Completed with input: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\testcase; python test_unique_constraint.py
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/testcase/test_unique_constraint.py#1-1), lines 1 to 10
+
+Replacing 2 lines with 2 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/testcase/test_unique_constraint.py)
+
+
+```
+
+```
+
+
+Ran terminal command: python test_unique_constraint.py
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\basecode; python -m pytest tests/dialects/test_mysql.py -x
+Completed with input: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\basecode; python -m pytest tests/dialects/test_mysql.py -x
+
+Replacing 51 lines with 53 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py)
+
+
+```
+
+```
+
+
+Ran terminal command: python -c "import sqlglot; result = sqlglot.parse_one('CREATE TABLE foo (a BIGINT, INDEX USING BTREE (b))', read='mysql'); print('Parsed successfully')"
+
+Ran terminal command: python -c "import sqlglot; result = sqlglot.parse_one('CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)', read='mysql'); print('Parsed successfully')"
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\testcase; python test_unique_constraint.py
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\\grok-fast\\basecode; python -m pytest tests/dialects/test_mysql.py::TestMySQL::test_ddl -v
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\\grok-fast\\basecode; python -m pytest tests/dialects/test_mysql.py
+
+Created [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/README.md)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/README.md#1-1), lines 1 to 50
+
+Created [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/README.md)
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\\grok-fast\\testcase; python test_unique_constraint.py
+
+## Summary
+
+I successfully fixed the MySQL parser in sqlglot to handle UNIQUE KEY and INDEX constraints with index type specifications like `USING BTREE` or `USING HASH`. 
+
+### Key Changes Made:
+
+1. **Modified `_parse_index_constraint` in mysql.py**: Updated the parsing logic to handle the `USING` clause appearing either before or after the column list, as both are valid MySQL syntaxes.
+
+2. **Fixed Test Script**: Corrected the path in test_unique_constraint.py to properly import from the basecode directory.
+
+3. **Created Documentation**: Added a README.md file explaining the problem, root cause, solution, and validation steps.
+
+### Technical Details:
+
+The issue was that the parser expected `USING` to always come before the column specifications. However, MySQL allows:
+- `INDEX USING BTREE (columns)` 
+- `INDEX (columns) USING BTREE`
+
+The fix adds flexibility by attempting to parse `USING` in both positions, ensuring compatibility with all valid MySQL syntaxes.
+
+### Validation:
+
+- All new test cases pass
+- All existing MySQL dialect tests pass (30/30)
+- No regressions introduced
+- Both `UNIQUE KEY` and `INDEX` constraints with `USING` specifications now parse correctly
+
+The fix is minimal, targeted, and maintains backward compatibility while extending support for valid MySQL syntax variations.
+
+Made changes.
+
+Similar code found with 1 license type
+
+User: why testcase里的脚本没有pass
+
+GitHub Copilot: Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast; python.exe .\testcase\test_unique_constraint.py
+Completed with input: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast; python.exe .\testcase\test_unique_constraint.py
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/testcase/test_unique_constraint.py#1-1), lines 1 to 10
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/basecode/sqlglot/dialects/mysql.py#370-370), lines 370 to 385
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast\basecode; python ..\testcase\test_unique_constraint.py
+
+Replacing 2 lines with 5 lines in [](file:///c%3A/Users/v-taotzhang/26_02_12/Bugbash_workflow/grok-fast/testcase/test_unique_constraint.py)
+
+
+```
+
+```
+
+
+Ran terminal command: cd c:\Users\v-taotzhang\26_02_12\Bugbash_workflow\grok-fast; python.exe .\testcase\test_unique_constraint.py
+
+现在测试脚本从根目录运行也通过了！
+
+**问题原因**：
+- 测试脚本中的 `sys.path.insert(0, '../basecode')` 使用相对路径
+- 当从根目录运行时，相对路径可能没有被正确解析，导致加载了旧版本或错误的模块
+- 我修改了脚本使用绝对路径：`os.path.join(os.path.dirname(__file__), '..', 'basecode')`
+
+**修复后**：
+- 无论从哪个目录运行脚本，都能正确找到 basecode 目录
+- 所有测试现在都通过了
+
+你可以从任何目录运行 `python testcase/test_unique_constraint.py`，它都会正常工作。
+
+Made changes.

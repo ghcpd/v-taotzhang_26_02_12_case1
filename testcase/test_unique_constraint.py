@@ -5,7 +5,10 @@ can properly handle index type specifications like BTREE or HASH.
 """
 
 import sys
-sys.path.insert(0, 'basecode')
+import os
+# Add the basecode directory to the path
+basecode_path = os.path.join(os.path.dirname(__file__), '..', 'basecode')
+sys.path.insert(0, basecode_path)
 
 import sqlglot
 from sqlglot.errors import ParseError

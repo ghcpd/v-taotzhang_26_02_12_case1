@@ -3814,9 +3814,11 @@ class Parser(metaclass=_Parser):
 
     def _parse_unique(self) -> exp.UniqueColumnConstraint:
         self._match_text_seq("KEY")
-        return self.expression(
-            exp.UniqueColumnConstraint, this=self._parse_schema(self._parse_id_var(any_token=False))
-        )
+        this = self._parse_id_var(any_token=False)
+        expressions = self._parse_wrapped_id_vars()
+        schema = self.expression(exp.Schema, this=this, expressions=expressions)
+        type_ = self._match(TokenType.USING) and self._advance_any() and self._prev.text
+        return self.expression(exp.UniqueColumnConstraint, this=schema, type=type_)
 
     def _parse_key_constraint_options(self) -> t.List[str]:
         options = []

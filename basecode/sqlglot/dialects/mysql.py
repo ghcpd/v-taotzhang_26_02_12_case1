@@ -323,6 +323,7 @@ class MySQL(Dialect):
             "INDEX": lambda self: self._parse_index_constraint(),
             "KEY": lambda self: self._parse_index_constraint(),
             "SPATIAL": lambda self: self._parse_index_constraint(kind="SPATIAL"),
+            "UNIQUE": lambda self: self._parse_index_constraint(kind="UNIQUE"),
         }
 
         SCHEMA_UNNAMED_CONSTRAINTS = {
@@ -374,7 +375,10 @@ class MySQL(Dialect):
 
             this = self._parse_id_var(any_token=False)
             type_ = self._match(TokenType.USING) and self._advance_any() and self._prev.text
-            schema = self._parse_schema()
+            expressions = self._parse_wrapped_id_vars()
+            if not type_:
+                type_ = self._match(TokenType.USING) and self._advance_any() and self._prev.text
+            schema = self.expression(exp.Schema, expressions=expressions)
 
             options = []
             while True:
@@ -597,6 +601,22 @@ class MySQL(Dialect):
             exp.TransientProperty: exp.Properties.Location.UNSUPPORTED,
             exp.VolatileProperty: exp.Properties.Location.UNSUPPORTED,
         }
+
+        def indexcolumnconstraint_sql(self, expression: exp.IndexColumnConstraint) -> str:
+            kind = self.sql(expression, "kind")
+            if kind == "UNIQUE":
+                kind = "UNIQUE"
+            else:
+                kind = f"{kind} INDEX" if kind else "INDEX"
+            this = self.sql(expression, "this")
+            this = f" {this}" if this else ""
+            type_ = self.sql(expression, "type")
+            type_ = f" USING {type_}" if type_ else ""
+            schema = self.sql(expression, "schema")
+            schema = f" {schema}" if schema else ""
+            options = self.expressions(expression, key="options", sep=" ")
+            options = f" {options}" if options else ""
+            return f"{kind}{this}{type_}{schema}{options}"
 
         LIMIT_FETCH = "LIMIT"
 
