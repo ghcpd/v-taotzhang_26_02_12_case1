@@ -868,3 +868,25 @@ COMMENT='客户账户表'"""
 
     def test_json_object(self):
         self.validate_identity("SELECT JSON_OBJECT('id', 87, 'name', 'carrot')")
+
+    def test_unique_key_with_index_type(self):
+        """Ensure UNIQUE KEY/INDEX table constraints can include index type (USING).
+        """
+        cases = [
+            "CREATE TABLE foo (a BIGINT, UNIQUE KEY (a) USING BTREE)",
+            "CREATE TABLE bar (id INT, UNIQUE KEY (id) USING HASH)",
+            "CREATE TABLE baz (col VARCHAR(50), UNIQUE KEY idx_col (col) USING BTREE)",
+            "CREATE TABLE multi (a INT, b INT, UNIQUE KEY (a, b) USING BTREE)",
+        ]
+
+        for sql in cases:
+            parsed = self.parse_one(sql)
+            self.assertIsNotNone(parsed)
+
+        # Also verify that named UNIQUE KEY serializes without the trailing 'INDEX'
+        sql_named = "CREATE TABLE `foo` (`id` char(36) NOT NULL DEFAULT (uuid()), PRIMARY KEY (`id`), UNIQUE KEY `id` (`id`))"
+        parsed = self.parse_one(sql_named)
+        self.assertEqual(
+            parsed.sql(self.dialect),
+            "CREATE TABLE `foo` (`id` CHAR(36) NOT NULL DEFAULT (UUID()), PRIMARY KEY (`id`), UNIQUE `id` (`id`))",
+        )

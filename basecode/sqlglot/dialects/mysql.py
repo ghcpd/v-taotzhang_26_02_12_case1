@@ -319,6 +319,7 @@ class MySQL(Dialect):
 
         CONSTRAINT_PARSERS = {
             **parser.Parser.CONSTRAINT_PARSERS,
+            "UNIQUE": lambda self: self._parse_unique(),
             "FULLTEXT": lambda self: self._parse_index_constraint(kind="FULLTEXT"),
             "INDEX": lambda self: self._parse_index_constraint(),
             "KEY": lambda self: self._parse_index_constraint(),
@@ -416,6 +417,45 @@ class MySQL(Dialect):
                 type=type_,
                 options=options,
             )
+
+        def _parse_unique(self) -> exp.Expression:
+            """Parse UNIQUE constraints.
+
+            If the UNIQUE token is followed by INDEX/KEY or a parenthesized column list,
+            treat it as an index constraint (table-level) so that index options like
+            USING BTREE/HASH are parsed. Otherwise, fall back to the base parser's
+            column-level UNIQUE parsing.
+            """
+            # After the caller matches the text (UNIQUE), the current token is the
+            # next token. If it's INDEX or KEY or an opening paren, parse as index.
+            if self._curr and (
+                (self._curr.text and self._curr.text.upper() in {"INDEX", "KEY"})
+                or self._curr.token_type == TokenType.L_PAREN
+            ):
+                # Parse as an index constraint first so we can capture index-specific
+                # options (USING, COMMENT, VISIBLE/INVISIBLE, ENGINE_ATTRIBUTE, etc.).
+                idx = self._parse_index_constraint(kind="UNIQUE")
+
+                # If there are no index-specific options and no index type, prefer the
+                # simpler Unique column constraint representation to match existing
+                # formatting expectations (e.g., `UNIQUE `id` (`id`)` instead of
+                # `UNIQUE INDEX ...`). Otherwise, return the full index constraint.
+                if not idx.args.get("type") and not idx.args.get("options"):
+                    schema = idx.args.get("schema")
+                    # Attach the optional index name into the schema so we produce the
+                    # same structure as the base parser's Unique parsing path.
+                    if idx.args.get("this"):
+                        if isinstance(schema, exp.Schema):
+                            schema.set("this", idx.args.get("this"))
+                        else:
+                            schema = self.expression(exp.Schema, this=idx.args.get("this"), expressions=schema)
+
+                    return self.expression(exp.UniqueColumnConstraint, this=schema)
+
+                return idx
+
+            # Fallback to base parser behavior for column-level UNIQUE
+            return parser.Parser._parse_unique(self)
 
         def _parse_show_mysql(
             self,
